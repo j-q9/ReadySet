@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReadySet — Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --surface3: #1e2d45;
+    --border: #1e3a5f;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --accent3: #8b5cf6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --glow: 0 0 20px rgba(59,130,246,0.15);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  .light {
+    --bg: #f0f4ff;
+    --surface: #ffffff;
+    --surface2: #e8eef8;
+    --surface3: #dce6f5;
+    --border: #c3d4e8;
+    --text: #1e293b;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --glow: 0 0 20px rgba(59,130,246,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s;
+  }
+  .main { margin-left: 240px; flex: 1; padding: 32px; min-height: 100vh; }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .logo span { font-size: 11px; font-weight: 400; display: block; opacity: 0.7; color: var(--text2); -webkit-text-fill-color: var(--text2); margin-top: 2px; }
+  .nav { padding: 16px 12px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--text2); margin-bottom: 2px;
+    transition: all 0.2s;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(6,182,212,0.1)); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
+  .nav-item .icon { font-size: 18px; }
+  .sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--border); }
+  .theme-toggle {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 13px; color: var(--text2);
+    background: var(--surface2); border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover { color: var(--text); }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; }
+  .topbar-right { display: flex; gap: 10px; align-items: center; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--glow);
+    transition: all 0.2s;
+  }
+  .card:hover { border-color: rgba(59,130,246,0.3); }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+
+  /* GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+
+  /* STAT CARD */
+  .stat-val { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-label { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .stat-accent { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-green { color: var(--green); }
+  .stat-yellow { color: var(--yellow); }
+  .stat-red { color: var(--red); }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 8px; background: var(--surface2);
+    border-radius: 4px; overflow: hidden; margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.5s ease;
+  }
+  .progress-fill.green { background: linear-gradient(90deg, #10b981, #06b6d4); }
+  .progress-fill.yellow { background: linear-gradient(90deg, #f59e0b, #f97316); }
+  .progress-fill.red { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); background: var(--surface3); }
+  .btn-danger { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 6px 10px; }
+
+  /* BADGE */
+  .badge {
+    padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .badge-blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge-purple { background: rgba(139,92,246,0.15); color: var(--accent3); }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 10px 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'Space Grotesk', sans-serif; font-size: 14px;
+    transition: all 0.2s; outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .form-select option { background: var(--surface); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 1000; display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+    width: 100%; max-width: 520px; max-height: 90vh;
+    overflow-y: auto; animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* SUBJECT LIST */
+  .subject-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    cursor: pointer; transition: all 0.2s; margin-bottom: 12px;
+    position: relative; overflow: hidden;
+  }
+  .subject-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px; border-radius: 2px 0 0 2px;
+  }
+  .subject-card:hover { border-color: rgba(59,130,246,0.3); transform: translateY(-1px); }
+  .subject-card-header { display: flex; align-items: center; justify-content: space-between; }
+  .subject-name { font-weight: 600; font-size: 16px; }
+  .subject-meta { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .subject-actions { display: flex; gap: 6px; }
+
+  /* CHAPTER LIST */
+  .chapter-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    margin-bottom: 8px; transition: all 0.2s;
+  }
+  .chapter-item:hover { border-color: rgba(59,130,246,0.2); }
+  .chapter-header { display: flex; align-items: center; justify-content: space-between; }
+  .chapter-name { font-weight: 500; font-size: 14px; }
+  .chapter-checkboxes { display: flex; gap: 8px; margin-top: 8px; }
+  .check-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: var(--text2); cursor: pointer;
+  }
+  .check-item input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+  .chapter-progress-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .chapter-pct { font-size: 13px; font-weight: 700; min-width: 36px; }
+  .pct-input { width: 70px; padding: 4px 8px; font-size: 13px; }
+
+  /* COUNTDOWN */
+  .countdown-box {
+    background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(6,182,212,0.05));
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .countdown-subject { font-weight: 600; }
+  .countdown-days { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+  .countdown-label { font-size: 11px; color: var(--text2); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); padding: 4px; border-radius: var(--radius-sm); margin-bottom: 20px; }
+  .tab { flex: 1; text-align: center; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all 0.2s; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+
+  /* PRIORITY TAG */
+  .priority-1 { color: #ef4444; }
+  .priority-2 { color: #f59e0b; }
+  .priority-3 { color: #10b981; }
+
+  /* DAILY PLANNER */
+  .plan-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  }
+  .plan-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .plan-info { flex: 1; }
+  .plan-subject { font-weight: 600; font-size: 14px; }
+  .plan-hours { font-size: 12px; color: var(--text2); }
+  .plan-done { text-decoration: line-through; opacity: 0.5; }
+
+  /* SECTION */
+  .section { margin-bottom: 28px; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+
+  /* CHART CONTAINER */
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+
+  /* PAGE */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* MOBILE MENU */
+  .menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--text); font-size: 22px; }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+
+  /* ALERT */
+  .alert {
+    padding: 12px 16px; border-radius: var(--radius-sm);
+    font-size: 13px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: var(--yellow); }
+  .alert-info { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent); }
+
+  /* INLINE EDIT */
+  .inline-edit { display: inline-block; }
+  .inline-edit input { background: var(--surface3); border: 1px solid var(--accent); border-radius: 4px; padding: 2px 6px; color: var(--text); font-size: 14px; font-family: 'Space Grotesk', sans-serif; }
+
+  /* STREAK */
+  .streak-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .streak-day { width: 14px; height: 14px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+  .streak-day.done { background: var(--accent); border-color: var(--accent); }
+  .streak-day.today { border-color: var(--accent2); }
+
+  /* NOTE AREA */
+  .notes-section { margin-top: 10px; }
+  .notes-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .grid4 { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 860px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .main { margin-left: 0; padding: 20px 16px; }
+    .menu-btn { display: block; }
+    .grid2 { grid-template-columns: 1fr; }
+    .grid3 { grid-template-columns: 1fr; }
+    .grid4 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .grid4 { grid-template-columns: 1fr; }
+    .modal { padding: 20px; }
+    .page-title { font-size: 20px; }
+  }
+
+  /* ANIMATIONS */
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* TOOLTIP */
+  [title] { cursor: help; }
+
+  /* COLOR SWATCHES for subjects */
+  .color-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+  .color-swatch.selected { border-color: white; transform: scale(1.2); }
+
+  .back-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); cursor: pointer; margin-bottom: 16px; transition: color 0.2s; }
+  .back-btn:hover { color: var(--text); }
+
+  .tag-done { background: rgba(16,185,129,0.15); color: var(--green); padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .tag-partial { background: rgba(245,158,11,0.15); color: var(--yellow); padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .tag-pending { background: rgba(239,68,68,0.15); color: var(--red); padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">ReadySet<span>Study Tracker</span></div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('subjects')" data-page="subjects">
+        <span class="icon">📚</span> Subjects
+      </div>
+      <div class="nav-item" onclick="showPage('planner')" data-page="planner">
+        <span class="icon">🗓️</span> Daily Planner
+      </div>
+      <div class="nav-item" onclick="showPage('progress')" data-page="progress">
+        <span class="icon">📈</span> Progress
+      </div>
+      <div class="nav-item" onclick="showPage('routine')" data-page="routine">
+        <span class="icon">⏰</span> Routine
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="theme-toggle" onclick="toggleTheme()">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">Light Mode</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menu-btn" onclick="openSidebar()">☰</button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <span id="todayDate" style="font-size:13px;color:var(--text2)"></span>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active fade-in" id="page-dashboard">
+      <div id="dashAlerts"></div>
+
+      <div class="grid4" style="margin-bottom:20px" id="statCards"></div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">Exam Countdown</div>
+          <div id="countdownList">
+            <div class="empty"><div class="empty-icon">📅</div><p>No exams added yet</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Priority Ranking</div>
+          <div id="priorityList">
+            <div class="empty"><div class="empty-icon">🎯</div><p>Add subjects to see priority</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px" class="card">
+        <div class="card-title">Overall Progress</div>
+        <div id="overallProgressList"></div>
+      </div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div class="page fade-in" id="page-subjects">
+      <div id="subjectDetailView" style="display:none">
+        <!-- Chapter detail rendered here -->
+      </div>
+      <div id="subjectListView">
+        <div class="section-header">
+          <span style="font-size:13px;color:var(--text2)">All Subjects</span>
+          <button class="btn btn-primary" onclick="openModal('addSubjectModal')">+ Add Subject</button>
+        </div>
+        <div id="subjectList">
+          <div class="empty"><div class="empty-icon">📚</div><p>No subjects yet. Add your first subject!</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLANNER -->
+    <div class="page fade-in" id="page-planner">
+      <div class="section-header">
+        <span style="font-size:13px;color:var(--text2)" id="plannerDate"></span>
+        <button class="btn btn-primary" onclick="openModal('addPlanModal')">+ Add Today's Plan</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="card-title" style="margin-bottom:10px">Today's Study Plan</div>
+          <div id="planList"><div class="empty"><div class="empty-icon">📝</div><p>Nothing planned yet</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Today's Summary</div>
+          <div id="planSummary" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <hr class="divider">
+      <div>
+        <div class="section-title" style="margin-bottom:12px">Study Log History</div>
+        <div id="logHistory"></div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="page fade-in" id="page-progress">
+      <div class="tabs" id="progressTabs">
+        <div class="tab active" onclick="switchProgressTab('overview')">Overview</div>
+        <div class="tab" onclick="switchProgressTab('graphs')">Graphs</div>
+        <div class="tab" onclick="switchProgressTab('streak')">Streak</div>
+      </div>
+      <div id="progress-overview">
+        <div id="progressOverviewContent"></div>
+      </div>
+      <div id="progress-graphs" style="display:none">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">Subject Completion</div>
+            <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Progress Over Time</div>
+            <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div id="progress-streak" style="display:none">
+        <div class="card">
+          <div class="card-title">Study Streak — Last 60 Days</div>
+          <div id="streakGrid" class="streak-grid" style="margin-top:14px"></div>
+          <div style="margin-top:12px;font-size:13px;color:var(--text2)">
+            🔥 Current streak: <strong id="currentStreak">0</strong> days &nbsp;|&nbsp;
+            🏆 Best streak: <strong id="bestStreak">0</strong> days
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROUTINE -->
+    <div class="page fade-in" id="page-routine">
+      <div class="section-header">
+        <span style="font-size:13px;color:var(--text2)">Exam Routine & Schedule</span>
+        <button class="btn btn-primary" onclick="openModal('addRoutineModal')">+ Add Exam</button>
+      </div>
+      <div id="routineList">
+        <div class="empty"><div class="empty-icon">⏰</div><p>No exams scheduled</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+
+<!-- Add Subject -->
+<div class="modal-overlay" id="addSubjectModal">
+  <div class="modal">
+    <div class="modal-title">Add Subject</div>
+    <div class="form-group">
+      <label class="form-label">Subject Name</label>
+      <input class="form-input" id="subjectName" placeholder="e.g. Physics, Mathematics...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Exam Date (optional)</label>
+      <input type="date" class="form-input" id="subjectExamDate">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-picker" id="colorPicker">
+        <div class="color-swatch selected" style="background:#3b82f6" data-color="#3b82f6" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#06b6d4" data-color="#06b6d4" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#10b981" data-color="#10b981" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#8b5cf6" data-color="#8b5cf6" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#f59e0b" data-color="#f59e0b" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#ef4444" data-color="#ef4444" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#f97316" data-color="#f97316" onclick="selectColor(this)"></div>
+        <div class="color-swatch" style="background:#ec4899" data-color="#ec4899" onclick="selectColor(this)"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addSubjectModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Chapter -->
+<div class="modal-overlay" id="addChapterModal">
+  <div class="modal">
+    <div class="modal-title">Add Chapter</div>
+    <div class="form-group">
+      <label class="form-label">Chapter Name</label>
+      <input class="form-input" id="chapterName" placeholder="e.g. Chapter 1: Motion">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Initial Progress (%)</label>
+      <input type="number" class="form-input" id="chapterProgress" placeholder="0" min="0" max="100" value="0">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addChapterModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addChapter()">Add Chapter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Plan -->
+<div class="modal-overlay" id="addPlanModal">
+  <div class="modal">
+    <div class="modal-title">Add Today's Study Plan</div>
+    <div class="form-group">
+      <label class="form-label">Subject</label>
+      <select class="form-select" id="planSubject"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Hours Planned</label>
+      <input type="number" class="form-input" id="planHours" placeholder="e.g. 2" min="0.5" max="12" step="0.5">
+    </div>
+    <div class="form-group">
+      <label class="form-label">What to cover (optional)</label>
+      <input class="form-input" id="planNote" placeholder="e.g. Chapter 3 MCQ, Chapter 4 notes...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addPlanModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addPlan()">Add Plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Routine -->
+<div class="modal-overlay" id="addRoutineModal">
+  <div class="modal">
+    <div class="modal-title">Add Exam to Routine</div>
+    <div class="form-group">
+      <label class="form-label">Subject</label>
+      <select class="form-select" id="routineSubject"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Exam Date</label>
+      <input type="date" class="form-input" id="routineDate">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Exam Time (optional)</label>
+      <input type="time" class="form-input" id="routineTime">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Venue / Notes (optional)</label>
+      <input class="form-input" id="routineVenue" placeholder="e.g. Hall Room 101">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addRoutineModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addRoutineEntry()">Add Exam</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA LAYER =====================
+let db = {
+  subjects: [],       // {id, name, color, examDate, chapters:[]}
+  plans: [],          // {id, date, subjectId, hours, note, done}
+  routine: [],        // {id, subjectId, date, time, venue}
+  progressLog: [],    // {date, snapshot:{subjectId: pct}}
+  theme: 'dark'
+};
+
+function save() { localStorage.setItem('readyset_v2', JSON.stringify(db)); }
+function load() {
+  try {
+    const raw = localStorage.getItem('readyset_v2');
+    if (raw) db = JSON.parse(raw);
+  } catch(e) {}
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+
+// ===================== THEME =====================
+function toggleTheme() {
+  db.theme = db.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); save();
+}
+function applyTheme() {
+  if (db.theme === 'light') {
+    document.body.classList.add('light');
+    document.getElementById('themeIcon').textContent = '🌙';
+    document.getElementById('themeLabel').textContent = 'Dark Mode';
+  } else {
+    document.body.classList.remove('light');
+    document.getElementById('themeIcon').textContent = '☀️';
+    document.getElementById('themeLabel').textContent = 'Light Mode';
+  }
+}
+
+// ===================== NAV =====================
+let currentPage = 'dashboard';
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  const titles = { dashboard: 'Dashboard', subjects: 'Subjects', planner: 'Daily Planner', progress: 'Progress', routine: 'Routine' };
+  document.getElementById('pageTitle').textContent = titles[page];
+  currentPage = page;
+  closeSidebar();
+  renderPage(page);
+}
+function renderPage(page) {
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'subjects') renderSubjects();
+  if (page === 'planner') renderPlanner();
+  if (page === 'progress') renderProgress();
+  if (page === 'routine') renderRoutine();
+}
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ===================== MODALS =====================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'addPlanModal') populatePlanSubjects();
+  if (id === 'addRoutineModal') populateRoutineSubjects();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ===================== COLOR PICKER =====================
+let selectedColor = '#3b82f6';
+function selectColor(el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor = el.dataset.color;
+}
+
+// ===================== SUBJECTS =====================
+function addSubject() {
+  const name = document.getElementById('subjectName').value.trim();
+  const examDate = document.getElementById('subjectExamDate').value;
+  if (!name) { alert('Subject name is required!'); return; }
+  db.subjects.push({ id: uid(), name, color: selectedColor, examDate, chapters: [] });
+  save(); closeModal('addSubjectModal');
+  document.getElementById('subjectName').value = '';
+  document.getElementById('subjectExamDate').value = '';
+  renderSubjects();
+}
+
+function deleteSubject(id) {
+  if (!confirm('Delete this subject and all its chapters?')) return;
+  db.subjects = db.subjects.filter(s => s.id !== id);
+  save(); renderSubjects();
+}
+
+function getSubjectProgress(s) {
+  if (!s.chapters.length) return 0;
+  const total = s.chapters.reduce((a, c) => a + (c.progress || 0), 0);
+  return Math.round(total / s.chapters.length);
+}
+
+function getProgressColor(pct) {
+  if (pct >= 75) return 'green';
+  if (pct >= 40) return 'yellow';
+  return 'red';
+}
+
+function renderSubjects() {
+  const list = document.getElementById('subjectList');
+  if (!db.subjects.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📚</div><p>No subjects yet. Add your first subject!</p></div>';
+    return;
+  }
+  list.innerHTML = db.subjects.map(s => {
+    const pct = getSubjectProgress(s);
+    const col = getProgressColor(pct);
+    const daysLeft = s.examDate ? daysUntil(s.examDate) : null;
+    return `
+    <div class="subject-card" style="padding-left:24px" onclick="openSubject('${s.id}')">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${s.color};border-radius:2px 0 0 2px"></div>
+      <div class="subject-card-header">
+        <span class="subject-name">${s.name}</span>
+        <div class="subject-actions" onclick="event.stopPropagation()">
+          ${daysLeft !== null ? `<span class="badge badge-blue">${daysLeft}d left</span>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteSubject('${s.id}')">✕</button>
+        </div>
+      </div>
+      <div class="subject-meta">
+        <span class="badge badge-${col === 'green' ? 'green' : col === 'yellow' ? 'yellow' : 'red'}">${pct}%</span>
+        <span style="font-size:12px;color:var(--text2)">${s.chapters.length} chapters</span>
+        ${s.examDate ? `<span style="font-size:12px;color:var(--text2)">📅 ${formatDate(s.examDate)}</span>` : ''}
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${col}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+let currentSubjectId = null;
+function openSubject(id) {
+  currentSubjectId = id;
+  const s = db.subjects.find(x => x.id === id);
+  document.getElementById('subjectListView').style.display = 'none';
+  const detail = document.getElementById('subjectDetailView');
+  detail.style.display = 'block';
+  renderSubjectDetail(s);
+}
+
+function renderSubjectDetail(s) {
+  const pct = getSubjectProgress(s);
+  const col = getProgressColor(pct);
+  const detail = document.getElementById('subjectDetailView');
+  detail.innerHTML = `
+    <div class="back-btn" onclick="closeSubjectDetail()">← Back to Subjects</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <h2 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700">${s.name}</h2>
+        <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+          <span class="badge badge-${col === 'green' ? 'green' : col === 'yellow' ? 'yellow' : 'red'}">${pct}% complete</span>
+          <span style="font-size:12px;color:var(--text2)">${s.chapters.length} chapters</span>
+          ${s.examDate ? `<span style="font-size:12px;color:var(--text2)">📅 ${formatDate(s.examDate)} (${daysUntil(s.examDate)}d left)</span>` : ''}
+        </div>
+        <div class="progress-bar" style="width:300px;max-width:100%;margin-top:8px"><div class="progress-fill ${col}" style="width:${pct}%"></div></div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addChapterModal')">+ Add Chapter</button>
+    </div>
+    <div id="chapterList">
+      ${s.chapters.length ? s.chapters.map((c, i) => renderChapterItem(s, c, i)).join('') : '<div class="empty"><div class="empty-icon">📖</div><p>No chapters yet</p></div>'}
+    </div>`;
+}
+
+function renderChapterItem(s, c, i) {
+  const col = getProgressColor(c.progress || 0);
+  const statusTag = c.progress >= 100 ? '<span class="tag-done">Done</span>' : c.progress > 0 ? '<span class="tag-partial">In Progress</span>' : '<span class="tag-pending">Pending</span>';
+  return `
+  <div class="chapter-item" id="chapter-${s.id}-${i}">
+    <div class="chapter-header">
+      <span class="chapter-name">${c.name}</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        ${statusTag}
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteChapter('${s.id}',${i})">✕</button>
+      </div>
+    </div>
+    <div class="chapter-checkboxes">
+      <label class="check-item"><input type="checkbox" ${c.notes ? 'checked' : ''} onchange="toggleCheck('${s.id}',${i},'notes',this.checked)"> 📝 Notes</label>
+      <label class="check-item"><input type="checkbox" ${c.mcq ? 'checked' : ''} onchange="toggleCheck('${s.id}',${i},'mcq',this.checked)"> 🔵 MCQ</label>
+      <label class="check-item"><input type="checkbox" ${c.cq ? 'checked' : ''} onchange="toggleCheck('${s.id}',${i},'cq',this.checked)"> 📋 CQ</label>
+    </div>
+    <div class="chapter-progress-row">
+      <span style="font-size:12px;color:var(--text2)">Progress:</span>
+      <input type="range" min="0" max="100" value="${c.progress || 0}" step="5"
+        style="flex:1;accent-color:var(--accent);cursor:pointer"
+        oninput="updateProgress('${s.id}',${i},this.value,this)">
+      <span class="chapter-pct ${col === 'green' ? 'stat-green' : col === 'yellow' ? 'stat-yellow' : 'stat-red'}" id="pct-${s.id}-${i}">${c.progress || 0}%</span>
+    </div>
+  </div>`;
+}
+
+function closeSubjectDetail() {
+  document.getElementById('subjectDetailView').style.display = 'none';
+  document.getElementById('subjectListView').style.display = 'block';
+  currentSubjectId = null;
+  renderSubjects();
+  logProgressSnapshot();
+}
+
+function addChapter() {
+  const name = document.getElementById('chapterName').value.trim();
+  const progress = parseInt(document.getElementById('chapterProgress').value) || 0;
+  if (!name) { alert('Chapter name required!'); return; }
+  const s = db.subjects.find(x => x.id === currentSubjectId);
+  s.chapters.push({ name, progress: Math.min(100, Math.max(0, progress)), notes: false, mcq: false, cq: false });
+  save(); closeModal('addChapterModal');
+  document.getElementById('chapterName').value = '';
+  document.getElementById('chapterProgress').value = '0';
+  renderSubjectDetail(s);
+}
+
+function deleteChapter(subjectId, idx) {
+  if (!confirm('Delete this chapter?')) return;
+  const s = db.subjects.find(x => x.id === subjectId);
+  s.chapters.splice(idx, 1);
+  save(); renderSubjectDetail(s);
+}
+
+function toggleCheck(subjectId, idx, field, val) {
+  const s = db.subjects.find(x => x.id === subjectId);
+  s.chapters[idx][field] = val;
+  save();
+}
+
+function updateProgress(subjectId, idx, val, slider) {
+  const s = db.subjects.find(x => x.id === subjectId);
+  s.chapters[idx].progress = parseInt(val);
+  const pctEl = document.getElementById(`pct-${subjectId}-${idx}`);
+  if (pctEl) {
+    pctEl.textContent = val + '%';
+    pctEl.className = 'chapter-pct ' + (val >= 75 ? 'stat-green' : val >= 40 ? 'stat-yellow' : 'stat-red');
+  }
+  save();
+}
+
+// ===================== DASHBOARD =====================
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.ceil((d - today) / 86400000);
+}
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+}
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function renderDashboard() {
+  // Stat cards
+  const totalSubjects = db.subjects.length;
+  const totalChapters = db.subjects.reduce((a, s) => a + s.chapters.length, 0);
+  const doneChapters = db.subjects.reduce((a, s) => a + s.chapters.filter(c => c.progress >= 100).length, 0);
+  const overallPct = totalChapters ? Math.round(db.subjects.reduce((a, s) => a + s.chapters.reduce((b, c) => b + (c.progress || 0), 0), 0) / totalChapters) : 0;
+
+  document.getElementById('statCards').innerHTML = `
+    <div class="card"><div class="card-title">Subjects</div><div class="stat-val stat-accent">${totalSubjects}</div><div class="stat-label">Total subjects</div></div>
+    <div class="card"><div class="card-title">Chapters</div><div class="stat-val" style="color:var(--accent2)">${totalChapters}</div><div class="stat-label">Total chapters</div></div>
+    <div class="card"><div class="card-title">Completed</div><div class="stat-val stat-green">${doneChapters}</div><div class="stat-label">Chapters done</div></div>
+    <div class="card"><div class="card-title">Overall</div><div class="stat-val ${overallPct >= 75 ? 'stat-green' : overallPct >= 40 ? 'stat-yellow' : 'stat-red'}">${overallPct}%</div><div class="stat-label">Syllabus done</div></div>`;
+
+  // Alerts
+  let alerts = '';
+  db.subjects.forEach(s => {
+    const pct = getSubjectProgress(s);
+    const days = s.examDate ? daysUntil(s.examDate) : null;
+    if (days !== null && days <= 7 && days >= 0 && pct < 70) {
+      alerts += `<div class="alert alert-warning">⚠️ <strong>${s.name}</strong> — Exam in ${days} day(s) but only ${pct}% complete!</div>`;
+    }
+  });
+  document.getElementById('dashAlerts').innerHTML = alerts;
+
+  // Countdown
+  const upcoming = db.subjects.filter(s => s.examDate).sort((a, b) => new Date(a.examDate) - new Date(b.examDate));
+  if (upcoming.length) {
+    document.getElementById('countdownList').innerHTML = upcoming.slice(0, 5).map(s => {
+      const d = daysUntil(s.examDate);
+      return `
+      <div class="countdown-box">
+        <div>
+          <div class="countdown-subject" style="color:${s.color}">${s.name}</div>
+          <div style="font-size:12px;color:var(--text2)">${formatDate(s.examDate)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="countdown-days">${d >= 0 ? d : 'Past'}</div>
+          <div class="countdown-label">${d >= 0 ? 'days left' : 'exam passed'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('countdownList').innerHTML = '<div class="empty"><div class="empty-icon">📅</div><p>No exams added yet</p></div>';
+  }
+
+  // Priority
+  const priorities = db.subjects.map(s => {
+    const pct = getSubjectProgress(s);
+    const days = s.examDate ? daysUntil(s.examDate) : 999;
+    const score = (100 - pct) * (days <= 0 ? 0.1 : 1 / Math.max(days, 1));
+    return { s, pct, days, score };
+  }).sort((a, b) => b.score - a.score);
+
+  if (priorities.length) {
+    document.getElementById('priorityList').innerHTML = priorities.map((item, idx) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:18px;font-weight:800;color:${idx===0?'#ef4444':idx===1?'#f59e0b':'#10b981'};min-width:24px">${idx+1}</span>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${item.s.name}</div>
+          <div style="font-size:12px;color:var(--text2)">${item.pct}% done${item.s.examDate ? ' · ' + item.days + 'd left' : ''}</div>
+        </div>
+        <div class="progress-bar" style="width:80px"><div class="progress-fill ${getProgressColor(item.pct)}" style="width:${item.pct}%"></div></div>
+      </div>`).join('');
+  } else {
+    document.getElementById('priorityList').innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><p>Add subjects to see priority</p></div>';
+  }
+
+  // Overall progress
+  if (db.subjects.length) {
+    document.getElementById('overallProgressList').innerHTML = db.subjects.map(s => {
+      const pct = getSubjectProgress(s);
+      const col = getProgressColor(pct);
+      return `
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-weight:500;font-size:14px;color:${s.color}">${s.name}</span>
+          <span style="font-size:13px;font-weight:700;color:${col==='green'?'var(--green)':col==='yellow'?'var(--yellow)':'var(--red)'}">${pct}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill ${col}" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('overallProgressList').innerHTML = '<div class="empty"><div class="empty-icon">📊</div><p>No subjects added yet</p></div>';
+  }
+}
+
+// ===================== PLANNER =====================
+function populatePlanSubjects() {
+  const sel = document.getElementById('planSubject');
+  sel.innerHTML = db.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+function addPlan() {
+  const subjectId = document.getElementById('planSubject').value;
+  const hours = parseFloat(document.getElementById('planHours').value);
+  const note = document.getElementById('planNote').value.trim();
+  if (!subjectId) { alert('Select a subject!'); return; }
+  if (!hours || hours <= 0) { alert('Enter valid hours!'); return; }
+  const todayStr = today();
+  // Log today as a study day for streak
+  if (!db.progressLog.find(l => l.date === todayStr && l.studied)) {
+    const snap = {}; db.subjects.forEach(s => snap[s.id] = getSubjectProgress(s));
+    db.progressLog.push({ date: todayStr, studied: true, snapshot: snap });
+  }
+  db.plans.push({ id: uid(), date: todayStr, subjectId, hours, note, done: false });
+  save(); closeModal('addPlanModal');
+  document.getElementById('planHours').value = '';
+  document.getElementById('planNote').value = '';
+  renderPlanner();
+}
+
+function togglePlanDone(id) {
+  const p = db.plans.find(x => x.id === id);
+  if (p) { p.done = !p.done; save(); renderPlanner(); }
+}
+function deletePlan(id) {
+  db.plans = db.plans.filter(x => x.id !== id);
+  save(); renderPlanner();
+}
+
+function renderPlanner() {
+  const todayStr = today();
+  document.getElementById('plannerDate').textContent = new Date().toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  const todayPlans = db.plans.filter(p => p.date === todayStr);
+  const planList = document.getElementById('planList');
+  if (todayPlans.length) {
+    planList.innerHTML = todayPlans.map(p => {
+      const s = db.subjects.find(x => x.id === p.subjectId);
+      const sName = s ? s.name : 'Unknown';
+      const sColor = s ? s.color : '#3b82f6';
+      return `
+      <div class="plan-item">
+        <div class="plan-dot" style="background:${sColor}"></div>
+        <div class="plan-info ${p.done ? 'plan-done' : ''}">
+          <div class="plan-subject">${sName}</div>
+          <div class="plan-hours">${p.hours}h${p.note ? ' · ' + p.note : ''}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="togglePlanDone('${p.id}')">${p.done ? '↩' : '✓'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePlan('${p.id}')">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    planList.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><p>Nothing planned yet</p></div>';
+  }
+
+  // Summary
+  const totalH = todayPlans.reduce((a, p) => a + p.hours, 0);
+  const doneH = todayPlans.filter(p => p.done).reduce((a, p) => a + p.hours, 0);
+  document.getElementById('planSummary').innerHTML = `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px">
+        <span>Total planned</span><strong>${totalH}h</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px">
+        <span>Completed</span><strong style="color:var(--green)">${doneH}h</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px">
+        <span>Remaining</span><strong style="color:var(--yellow)">${(totalH - doneH).toFixed(1)}h</strong>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill green" style="width:${totalH ? Math.round(doneH/totalH*100) : 0}%"></div></div>`;
+
+  // Log history
+  const logs = {};
+  db.plans.forEach(p => {
+    if (!logs[p.date]) logs[p.date] = [];
+    logs[p.date].push(p);
+  });
+  const sortedDates = Object.keys(logs).sort((a, b) => b.localeCompare(a)).filter(d => d !== todayStr).slice(0, 7);
+  const logHist = document.getElementById('logHistory');
+  if (sortedDates.length) {
+    logHist.innerHTML = sortedDates.map(date => {
+      const dayPlans = logs[date];
+      const totalHrs = dayPlans.reduce((a, p) => a + p.hours, 0);
+      const doneAll = dayPlans.filter(p => p.done).reduce((a, p) => a + p.hours, 0);
+      return `
+      <div class="card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="font-weight:600;font-size:14px">${formatDate(date)}</span>
+          <span style="font-size:12px;color:var(--text2)">${totalHrs}h planned · ${doneAll}h done</span>
+        </div>
+        ${dayPlans.map(p => {
+          const s = db.subjects.find(x => x.id === p.subjectId);
+          return `<div style="font-size:13px;color:var(--text2);padding:3px 0;${p.done?'text-decoration:line-through;opacity:0.6':''}">
+            <span style="color:${s?s.color:'var(--accent)'}">●</span> ${s?s.name:'?'} — ${p.hours}h${p.note?' · '+p.note:''}
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('');
+  } else {
+    logHist.innerHTML = '<div class="empty"><p>No history yet</p></div>';
+  }
+}
+
+// ===================== PROGRESS =====================
+let progressTab = 'overview';
+let barChartInst = null, lineChartInst = null;
+
+function switchProgressTab(tab) {
+  progressTab = tab;
+  document.querySelectorAll('#progressTabs .tab').forEach((t, i) => {
+    t.classList.toggle('active', ['overview','graphs','streak'][i] === tab);
+  });
+  document.getElementById('progress-overview').style.display = tab === 'overview' ? 'block' : 'none';
+  document.getElementById('progress-graphs').style.display = tab === 'graphs' ? 'block' : 'none';
+  document.getElementById('progress-streak').style.display = tab === 'streak' ? 'block' : 'none';
+  if (tab === 'graphs') renderGraphs();
+  if (tab === 'streak') renderStreak();
+}
+
+function renderProgress() {
+  renderProgressOverview();
+  if (progressTab === 'graphs') renderGraphs();
+  if (progressTab === 'streak') renderStreak();
+}
+
+function renderProgressOverview() {
+  const el = document.getElementById('progressOverviewContent');
+  if (!db.subjects.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📈</div><p>No subjects yet</p></div>'; return; }
+  el.innerHTML = db.subjects.map(s => {
+    const pct = getSubjectProgress(s);
+    const col = getProgressColor(pct);
+    const totalC = s.chapters.length;
+    const doneC = s.chapters.filter(c => c.progress >= 100).length;
+    const notesC = s.chapters.filter(c => c.notes).length;
+    const mcqC = s.chapters.filter(c => c.mcq).length;
+    const cqC = s.chapters.filter(c => c.cq).length;
+    return `
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <span style="font-weight:700;font-size:16px;color:${s.color}">${s.name}</span>
+          ${s.examDate ? `<span style="font-size:12px;color:var(--text2);margin-left:8px">📅 ${formatDate(s.examDate)}</span>` : ''}
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${col==='green'?'var(--green)':col==='yellow'?'var(--yellow)':'var(--red)'}">${pct}%</span>
+      </div>
+      <div class="progress-bar" style="height:10px"><div class="progress-fill ${col}" style="width:${pct}%"></div></div>
+      <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--text2)">📖 ${doneC}/${totalC} chapters done</span>
+        <span style="font-size:12px;color:var(--text2)">📝 Notes: ${notesC}/${totalC}</span>
+        <span style="font-size:12px;color:var(--text2)">🔵 MCQ: ${mcqC}/${totalC}</span>
+        <span style="font-size:12px;color:var(--text2)">📋 CQ: ${cqC}/${totalC}</span>
+      </div>
+      ${totalC ? `
+      <div style="margin-top:12px;font-size:12px;color:var(--text2)">Chapter Details:</div>
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+        ${s.chapters.map(c => `
+          <div title="${c.name} - ${c.progress||0}%" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px">
+            <span style="color:${s.color}">●</span> ${c.name.length > 15 ? c.name.substr(0,15)+'…' : c.name}
+            <span style="font-weight:700;color:${(c.progress||0)>=100?'var(--green)':(c.progress||0)>0?'var(--yellow)':'var(--red)'}">${c.progress||0}%</span>
+          </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderGraphs() {
+  if (!db.subjects.length) return;
+  // Bar chart
+  if (barChartInst) barChartInst.destroy();
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  barChartInst = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: db.subjects.map(s => s.name),
+      datasets: [{
+        label: 'Completion %',
+        data: db.subjects.map(s => getSubjectProgress(s)),
+        backgroundColor: db.subjects.map(s => s.color + 'aa'),
+        borderColor: db.subjects.map(s => s.color),
+        borderWidth: 2, borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', callback: v => v + '%' } },
+        x: { grid: { display: false }, ticks: { color: '#94a3b8', maxRotation: 30 } }
+      }
+    }
+  });
+
+  // Line chart - progress over time from logs
+  if (lineChartInst) lineChartInst.destroy();
+  const lineCtx = document.getElementById('lineChart').getContext('2d');
+  const logs = db.progressLog.slice(-14);
+  if (logs.length >= 2) {
+    lineChartInst = new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: logs.map(l => l.date.substr(5)),
+        datasets: db.subjects.map(s => ({
+          label: s.name,
+          data: logs.map(l => l.snapshot && l.snapshot[s.id] !== undefined ? l.snapshot[s.id] : null),
+          borderColor: s.color, backgroundColor: s.color + '22',
+          tension: 0.4, fill: false, pointRadius: 3
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', callback: v => v + '%' } },
+          x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+  } else {
+    lineCtx.canvas.parentElement.innerHTML = '<div class="empty" style="height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center"><div class="empty-icon">📈</div><p>Add more study logs to see trend</p></div>';
+  }
+}
+
+function renderStreak() {
+  const grid = document.getElementById('streakGrid');
+  const days = 60;
+  const today_ = new Date(); today_.setHours(0,0,0,0);
+  let html = '';
+  let currentStreak = 0, bestStreak = 0, streak = 0;
+  const studiedDates = new Set(db.plans.filter(p => p.done).map(p => p.date).concat(db.progressLog.filter(l => l.studied).map(l => l.date)));
+  const dayArr = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today_); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    dayArr.push({ ds, studied: studiedDates.has(ds), isToday: i === 0 });
+  }
+  dayArr.forEach(day => {
+    html += `<div class="streak-day ${day.studied ? 'done' : ''} ${day.isToday ? 'today' : ''}" title="${day.ds}"></div>`;
+    if (day.studied) { streak++; bestStreak = Math.max(bestStreak, streak); }
+    else streak = 0;
+  });
+  // current streak (from today backwards)
+  for (let i = dayArr.length - 1; i >= 0; i--) {
+    if (dayArr[i].studied) currentStreak++;
+    else break;
+  }
+  grid.innerHTML = html;
+  document.getElementById('currentStreak').textContent = currentStreak;
+  document.getElementById('bestStreak').textContent = bestStreak;
+}
+
+// ===================== ROUTINE =====================
+function populateRoutineSubjects() {
+  const sel = document.getElementById('routineSubject');
+  sel.innerHTML = db.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+function addRoutineEntry() {
+  const subjectId = document.getElementById('routineSubject').value;
+  const date = document.getElementById('routineDate').value;
+  const time = document.getElementById('routineTime').value;
+  const venue = document.getElementById('routineVenue').value.trim();
+  if (!subjectId || !date) { alert('Subject and date required!'); return; }
+  db.routine.push({ id: uid(), subjectId, date, time, venue });
+  save(); closeModal('addRoutineModal');
+  document.getElementById('routineDate').value = '';
+  document.getElementById('routineTime').value = '';
+  document.getElementById('routineVenue').value = '';
+  renderRoutine();
+}
+
+function deleteRoutine(id) {
+  db.routine = db.routine.filter(x => x.id !== id);
+  save(); renderRoutine();
+}
+
+function renderRoutine() {
+  const list = document.getElementById('routineList');
+  if (!db.routine.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">⏰</div><p>No exams scheduled</p></div>';
+    return;
+  }
+  const sorted = [...db.routine].sort((a, b) => new Date(a.date) - new Date(b.date));
+  list.innerHTML = sorted.map(r => {
+    const s = db.subjects.find(x => x.id === r.subjectId);
+    const d = daysUntil(r.date);
+    const isPast = d < 0;
+    return `
+    <div class="card" style="margin-bottom:12px;${isPast ? 'opacity:0.5' : ''}">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:48px;height:48px;border-radius:10px;background:${s ? s.color + '22' : 'var(--surface2)'};border:1px solid ${s ? s.color + '44' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:20px">📝</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;color:${s ? s.color : 'var(--text)'}">${s ? s.name : 'Unknown'}</div>
+            <div style="font-size:13px;color:var(--text2)">${formatDate(r.date)}${r.time ? ' · ' + r.time : ''}${r.venue ? ' · ' + r.venue : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${isPast ? '<span class="badge badge-red">Past</span>' : d === 0 ? '<span class="badge badge-yellow">Today!</span>' : d <= 3 ? '<span class="badge badge-red">'+d+'d left</span>' : '<span class="badge badge-blue">'+d+'d left</span>'}
+          <button class="btn btn-danger btn-sm" onclick="deleteRoutine('${r.id}')">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===================== PROGRESS SNAPSHOT =====================
+function logProgressSnapshot() {
+  const todayStr = today();
+  const snap = {};
+  db.subjects.forEach(s => snap[s.id] = getSubjectProgress(s));
+  const existing = db.progressLog.find(l => l.date === todayStr);
+  if (existing) { existing.snapshot = snap; existing.studied = true; }
+  else db.progressLog.push({ date: todayStr, studied: true, snapshot: snap });
+  // Keep only last 90 days
+  db.progressLog = db.progressLog.slice(-90);
+  save();
+}
+
+// ===================== INIT =====================
+load();
+applyTheme();
+
+// Set today's date
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
+
+renderDashboard();
+
+// Keyboard shortcut: Escape closes modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+</script>
+</body>
+</html>
